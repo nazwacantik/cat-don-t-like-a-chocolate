@@ -1,0 +1,338 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cat Cafe Game 🐱</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Trebuchet MS", sans-serif;
+  background: #ffe6f1;
+  color: #9c5475;
+  text-align: center;
+}
+
+h1 {
+  margin: 20px 0 5px;
+  font-size: 32px;
+}
+
+.subtitle {
+  margin: 5px 0 15px;
+}
+
+.game {
+  width: 90%;
+  max-width: 650px;
+  height: 430px;
+  margin: auto;
+  position: relative;
+  overflow: hidden;
+  border: 5px solid white;
+  border-radius: 25px;
+  background: linear-gradient(#c9edff, #fff0f7);
+  box-shadow: 0 8px 20px #e5a9c5;
+}
+
+.cloud {
+  position: absolute;
+  font-size: 38px;
+  animation: float 4s infinite alternate;
+}
+
+.c1 { top: 35px; left: 12%; }
+.c2 { top: 90px; right: 12%; }
+
+@keyframes float {
+  to { transform: translateY(15px); }
+}
+
+.player {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 55px;
+  z-index: 3;
+  user-select: none;
+}
+
+.item {
+  position: absolute;
+  font-size: 30px;
+  z-index: 2;
+}
+
+.scoreboard {
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+  margin: 15px;
+  font-weight: bold;
+  font-size: 18px;
+}
+
+button {
+  border: none;
+  padding: 12px 23px;
+  border-radius: 20px;
+  background: #ff8fba;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 5px;
+  box-shadow: 0 4px #e66e9f;
+}
+
+button:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+
+.controls {
+  margin: 12px;
+}
+
+#message {
+  font-weight: bold;
+  min-height: 25px;
+}
+
+@media(max-width: 500px) {
+  .game { height: 390px; }
+}
+</style>
+</head>
+
+<body>
+
+<h1>🐱 Cat Cafe 🍓</h1>
+<p class="subtitle">Bantu Momo menangkap ikan kesukaannya!</p>
+
+<div class="scoreboard">
+  <span>⭐ Skor: <span id="score">0</span></span>
+  <span>⏰ Waktu: <span id="time">30</span></span>
+</div>
+
+<div class="game" id="game">
+  <div class="cloud c1">☁️</div>
+  <div class="cloud c2">☁️</div>
+
+  <div class="player" id="player">🐱</div>
+</div>
+
+<p id="message">Tekan tombol mulai untuk bermain! 💗</p>
+
+<button onclick="startGame()">▶ MULAI MAIN</button>
+
+<div class="controls">
+  <button id="left">⬅️ KIRI</button>
+  <button id="right">KANAN ➡️</button>
+</div>
+
+<p>🐟 Tangkap ikan = +1 poin</p>
+<p>🍫 Hindari cokelat = -2 poin</p>
+
+<script>
+const game = document.getElementById("game");
+const player = document.getElementById("player");
+const scoreText = document.getElementById("score");
+const timeText = document.getElementById("time");
+const message = document.getElementById("message");
+
+let score = 0;
+let time = 30;
+let x = 0;
+let speed = 6;
+let running = false;
+let items = [];
+let keys = {};
+let moveTimer;
+let spawnTimer;
+let clockTimer;
+
+function startGame() {
+  clearInterval(moveTimer);
+  clearInterval(spawnTimer);
+  clearInterval(clockTimer);
+
+  items.forEach(item => item.element.remove());
+  items = [];
+
+  score = 0;
+  time = 30;
+  x = (game.clientWidth - 55) / 2;
+  running = true;
+
+  scoreText.textContent = score;
+  timeText.textContent = time;
+  message.textContent = "Ayo Momo! Tangkap ikannya! 🐱";
+
+  updatePlayer();
+
+  spawnTimer = setInterval(createItem, 650);
+
+  moveTimer = setInterval(updateGame, 25);
+
+  clockTimer = setInterval(() => {
+    time--;
+    timeText.textContent = time;
+
+    if (time <= 0) endGame();
+  }, 1000);
+}
+
+function updatePlayer() {
+  x = Math.max(0, Math.min(game.clientWidth - 55, x));
+  player.style.left = x + "px";
+  player.style.transform = "none";
+}
+
+function createItem() {
+  if (!running) return;
+
+  const element = document.createElement("div");
+  element.className = "item";
+
+  const isFish = Math.random() > 0.3;
+  element.textContent = isFish ? "🐟" : "🍫";
+
+  const item = {
+    element: element,
+    x: Math.random() * (game.clientWidth - 35),
+    y: -35,
+    good: isFish
+  };
+
+  element.style.left = item.x + "px";
+  element.style.top = item.y + "px";
+
+  game.appendChild(element);
+  items.push(item);
+}
+
+function updateGame() {
+  if (!running) return;
+
+  if (keys["ArrowLeft"] || keys["a"]) x -= speed;
+  if (keys["ArrowRight"] || keys["d"]) x += speed;
+
+  updatePlayer();
+
+  items.forEach(item => {
+    item.y += 4;
+    item.element.style.top = item.y + "px";
+
+    const hit =
+      item.y > game.clientHeight - 85 &&
+      item.y < game.clientHeight - 10 &&
+      item.x < x + 55 &&
+      item.x + 35 > x;
+
+    if (hit) {
+      score += item.good ? 1 : -2;
+      score = Math.max(0, score);
+      scoreText.textContent = score;
+      item.y = 9999;
+    }
+  });
+
+  items = items.filter(item => {
+    if (item.y > game.clientHeight || item.y === 9999) {
+      item.element.remove();
+      return false;
+    }
+    return true;
+  });
+}
+
+function endGame() {
+  running = false;
+  clearInterval(moveTimer);
+  clearInterval(spawnTimer);
+  clearInterval(clockTimer);
+
+  message.textContent =
+    "🎉 Game selesai! Momo mendapat " + score + " poin! 💗";
+}
+
+document.addEventListener("keydown", e => {
+  keys[e.key] = true;
+});
+
+document.addEventListener("keyup", e => {
+  keys[e.key] = false;
+});
+
+function holdButton(id, direction) {
+  const btn = document.getElementById(id);
+
+  btn.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    keys[direction] = true;
+  });
+
+  ["pointerup", "pointerleave", "pointercancel"].forEach(event => {
+    btn.addEventListener(event, () => {
+      keys[direction] = false;
+    });
+  });
+}
+
+holdButton("left", "ArrowLeft");
+holdButton("right", "ArrowRight");
+
+// Bisa digerakkan dengan sentuhan/drag
+game.addEventListener("pointermove", e => {
+  if (!running) return;
+
+  if (e.buttons === 1 || e.pointerType === "touch") {
+    const rect = game.getBoundingClientRect();
+    x = e.clientX - rect.left - 27;
+    updatePlayer();
+  }
+});
+
+</script>
+
+<audio id="bgMusic" src="sounds/bg-music.mp3" loop></audio>
+<audio id="catchSound" src="sounds/catch.mp3"></audio>
+
+<button id="musicButton" onclick="toggleMusic()">
+  🎵 Musik ON
+</button>
+
+<script>
+const bgMusic = document.getElementById("bgMusic");
+const catchSound = document.getElementById("catchSound");
+const musicButton = document.getElementById("musicButton");
+
+let musicOn = true;
+
+bgMusic.volume = 0.35;
+catchSound.volume = 0.7;
+
+function toggleMusic() {
+  musicOn = !musicOn;
+
+  if (musicOn) {
+    bgMusic.play();
+    musicButton.textContent = "🎵 Musik ON";
+  } else {
+    bgMusic.pause();
+    musicButton.textContent = "🔇 Musik OFF";
+  }
+}
+</script>
+
+
+</body>
+</html>
